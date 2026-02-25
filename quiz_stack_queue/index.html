@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Visualization</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.css" rel="stylesheet" />
+</head>
+<body>
+    <div class="container mx-auto h-full space-y-4 p-8">
+        <div class="font-bold text-center">
+            <h1 class="text-2xl">Data Stucture Visualization</h1>
+            <p class="text-sm text-gray-500">เปรัยบเทียบการทำงานของ Stack และ Queue</p>
+        </div>
+        <div class="flex flex-col gap-4 rounded-base p-4 shadow-md">
+            <div class="flex flex-col gap-2">
+                <label for="value" class="block mb-2.5 text-sm font-medium text-heading">Input</label>
+                <input type="text" id="value" class="bg-neutral-secondary-medium border border-default-medium text-heading text-sm rounded-base focus:ring-brand focus:border-brand block w-full px-3 py-2.5 shadow-xs placeholder:text-body" placeholder="Input value" required />
+            </div>
+            <button id="push" class="bg-blue-500 hover:bg-blue-700 text-white px-4 py-2 rounded-base">Add</button>
+        </div>
+        <div class="grid grid-cols-2 gap-4 w-full">
+            <div class="flex flex-col gap-4 rounded-base p-4 shadow-md border border-gray-200">
+                <h2 class="text-lg font-bold text-amber-700">Stack <span class="text-sm font-normal text-gray-500">(LIFO)</span></h2>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="stack-push" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium">Push</button>
+                    <button type="button" id="stack-pop" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium">Pop</button>
+                    <button type="button" id="stack-peek" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium">Top</button>
+                    <button type="button" id="stack-clear" class="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg text-sm font-medium">Clear</button>
+                </div>
+                <p id="stack-top" class="text-sm text-gray-500 min-h-[1.25rem]"></p>
+                <div id="stack-display" class="min-h-[120px] flex flex-col-reverse gap-1 p-2 rounded-lg bg-gray-50 border border-gray-200">
+                </div>
+            </div>
+            <div class="flex flex-col gap-4 rounded-base p-4 shadow-md border border-gray-200">
+                <h2 class="text-lg font-bold text-emerald-700">Queue <span class="text-sm font-normal text-gray-500">(FIFO)</span></h2>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="queue-enqueue" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium">Enqueue</button>
+                    <button type="button" id="queue-dequeue" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium">Dequeue</button>
+                    <button type="button" id="queue-peek" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium">Front</button>
+                    <button type="button" id="queue-rear" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium">Rear</button>
+                    <button type="button" id="queue-clear" class="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg text-sm font-medium">Clear</button>
+                </div>
+                <p id="queue-front" class="text-sm text-gray-500 min-h-[1.25rem]"></p>
+                <p id="queue-rear-value" class="text-sm text-gray-500 min-h-[1.25rem]"></p>
+                <div id="queue-display" class="min-h-[120px] flex flex-wrap gap-2 p-2 rounded-lg bg-gray-50 border border-gray-200 items-center">
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="class.js"></script>
+    <script>
+        const valueInput = document.getElementById('value');
+        const stackDisplay = document.getElementById('stack-display');
+        const stackTopEl = document.getElementById('stack-top');
+        const queueDisplay = document.getElementById('queue-display');
+        const queueFrontEl = document.getElementById('queue-front');
+        const queueRearEl = document.getElementById('queue-rear-value');
+
+        const stack = new Stack();
+        const queue = new Queue();
+
+        function renderStack() {
+            stackDisplay.innerHTML = '';
+            const list = stack.getList();
+            if (list.length === 0) {
+                stackDisplay.innerHTML = '<span class="text-gray-400 text-sm">(ว่าง)</span>';
+                return;
+            }
+            list.forEach((item, i) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'relative flex items-center justify-center gap-2';
+                const el = document.createElement('div');
+                el.className = 'px-3 py-2 bg-amber-100 border border-amber-300 rounded-md text-center font-medium';
+                el.textContent = item;
+                if (i === list.length - 1) {
+                    const badge = document.createElement('span');
+                    badge.className = 'absolute -top-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs font-bold bg-amber-500 text-white rounded-full whitespace-nowrap';
+                    badge.textContent = 'Top';
+                    wrap.appendChild(badge);
+                }
+                if (i === 0) {
+                    const badge = document.createElement('span');
+                    badge.className = 'absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs font-bold bg-amber-600 text-amber-100 rounded-full whitespace-nowrap';
+                    badge.textContent = 'Bottom';
+                    wrap.appendChild(badge);
+                }
+                wrap.appendChild(el);
+                stackDisplay.appendChild(wrap);
+            });
+        }
+
+        function renderQueue() {
+            queueDisplay.innerHTML = '';
+            const list = queue.getList();
+            if (list.length === 0) {
+                queueDisplay.innerHTML = '<span class="text-gray-400 text-sm">(ว่าง)</span>';
+                return;
+            }
+            list.forEach((item, i) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'relative flex flex-col items-center gap-1';
+                const el = document.createElement('div');
+                el.className = 'px-3 py-2 bg-emerald-100 border border-emerald-300 rounded-md text-center font-medium';
+                el.textContent = item;
+                // if (i === 0) {
+                    const badge = document.createElement('span');
+                    badge.className = 'px-2 py-0.5 text-xs font-bold bg-emerald-500 text-white rounded-full';
+                    badge.textContent = i === 0 ? 'Front' : i === list.length - 1 ? 'Rear' : '-';
+                    wrap.appendChild(badge);
+                // }
+                // if (i === list.length - 1) {
+                    // const badge = document.createElement('span');
+                    // badge.className = 'px-2 py-0.5 text-xs font-bold bg-emerald-600 text-emerald-100 rounded-full';
+                    // badge.textContent = 'Rear';
+                    // wrap.appendChild(badge);
+                // }
+                wrap.appendChild(el);
+                queueDisplay.appendChild(wrap);
+            });
+        }
+
+        document.getElementById('push').addEventListener('click', () => {
+            const v = valueInput.value.trim();
+            if (!v) return;
+            stack.push(v);
+            queue.enqueue(v);
+            valueInput.value = '';
+            renderStack();
+            renderQueue();
+        });
+
+        document.getElementById('stack-push').addEventListener('click', () => {
+            const v = valueInput.value.trim();
+            if (!v) return;
+            stack.push(v);
+            valueInput.value = '';
+            renderStack();
+        });
+        document.getElementById('stack-pop').addEventListener('click', () => {
+            const popped = stack.pop();
+            if (popped !== undefined) stackTopEl.textContent = 'Pop ออก: ' + popped;
+            renderStack();
+        });
+        document.getElementById('stack-peek').addEventListener('click', () => {
+            const top = stack.peek();
+            stackTopEl.textContent = top !== undefined ? 'Top: ' + top : 'Stack ว่าง';
+        });
+        document.getElementById('stack-clear').addEventListener('click', () => {
+            while (!stack.isEmpty()) stack.pop();
+            stackTopEl.textContent = '';
+            renderStack();
+        });
+
+        document.getElementById('queue-enqueue').addEventListener('click', () => {
+            const v = valueInput.value.trim();
+            if (!v) return;
+            queue.enqueue(v);
+            valueInput.value = '';
+            renderQueue();
+        });
+        document.getElementById('queue-dequeue').addEventListener('click', () => {
+            const front = queue.dequeue();
+            if (front !== undefined) queueFrontEl.textContent = 'Dequeue ออก: ' + front;
+            renderQueue();
+        });
+        document.getElementById('queue-peek').addEventListener('click', () => {
+            const front = queue.peek();
+            queueFrontEl.textContent = front !== undefined ? 'Front: ' + front : 'Queue ว่าง';
+            queueRearEl.textContent = '';
+        });
+        document.getElementById('queue-rear').addEventListener('click', () => {
+            const rear = queue.peekRear();
+            queueRearEl.textContent = rear !== undefined ? 'Rear: ' + rear : 'Queue ว่าง';
+            queueFrontEl.textContent = '';
+        });
+        document.getElementById('queue-clear').addEventListener('click', () => {
+            while (!queue.isEmpty()) queue.dequeue();
+            queueFrontEl.textContent = '';
+            queueRearEl.textContent = '';
+            renderQueue();
+        });
+
+        renderStack();
+        renderQueue();
+    </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "ip": "54.169.118.227",
+  "headers": {
+    "user-agent": "Omise\/2019-05-29",
+    "content-type": "application\/json"
+  },
+  "body": {
+    "object": "event",
+    "id": "evnt_test_66r6qqtscnhwnieds7g",
+    "livemode": false,
+    "location": "\/events\/evnt_test_66r6qqtscnhwnieds7g",
+    "webhook_deliveries": [],
+    "data": {
+      "object": "refund",
+      "id": "rfnd_test_66r6qqt97aq3fky2pdy",
+      "location": "\/charges\/chrg_test_66r6pomtso2va8ugijr\/refunds\/rfnd_test_66r6qqt97aq3fky2pdy",
+      "livemode": false,
+      "voided": false,
+      "currency": "THB",
+      "amount": 9609,
+      "metadata": {
+        "order_code": "SOA-2026-02-000029",
+        "payment_code": "OMI-2026-02-000012"
+      },
+      "charge": "chrg_test_66r6pomtso2va8ugijr",
+      "capture": null,
+      "terminal": null,
+      "transaction": "trxn_test_66r6qqtchtm6a6ccxkn",
+      "status": "closed",
+      "funding_amount": 9609,
+      "funding_currency": "THB",
+      "created_at": "2026-02-18T12:03:03Z",
+      "acquirer_reference_number": null,
+      "approval_code": null
+    },
+    "key": "refund.create",
+    "created_at": "2026-02-18T12:03:03Z",
+    "team_uid": "team_654wiain3yn86epr0qu",
+    "user_uid": "acct_654wi5jumj656b8u5wk"
+  }
+}

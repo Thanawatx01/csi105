@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Quick Sort Full Visualization</title>
+    <style>
+        body { font-family: 'Tahoma', sans-serif; background-color: #f0f2f5; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .array-display { display: flex; justify-content: center; gap: 8px; margin: 40px 0; min-height: 100px; align-items: flex-start; }
+        .cell {
+            width: 55px; height: 55px; border: 2px solid #ccc; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: bold; background: #fff; position: relative; transition: all 0.3s;
+        }
+        .cell.active-range { border-color: #8bc34a; background-color: #f1f8e9; }
+        .cell.pivot { color: #d32f2f; border-color: #d32f2f; background-color: #ffebee; box-shadow: 0 0 10px rgba(211,47,47,0.3); }
+        .cell.sorted { background-color: #e0e0e0; color: #9e9e9e; border-color: #e0e0e0; }
+        
+        .pointer { position: absolute; font-size: 13px; font-weight: bold; width: 100%; text-align: center; left: 0; }
+        .ptr-r { bottom: -30px; color: #2e7d32; }
+        .ptr-f { bottom: -50px; color: #1565c0; }
+        
+        .controls { display: flex; justify-content: center; gap: 10px; margin-top: 50px; }
+        button { padding: 12px 25px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        #nextBtn { background: #8bc34a; color: white; }
+        #nextBtn:hover { background: #7cb342; }
+        #nextBtn:disabled { background: #ccc; cursor: not-allowed; }
+        .reset-btn { background: #757575; color: white; }
+        
+        .status-box { background: #fff3e0; padding: 15px; border-left: 5px solid #ffb300; margin-bottom: 20px; min-height: 50px; font-size: 18px; }
+        .stack-info { font-size: 14px; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>การจำลอง Quick Sort แบบละเอียด</h2>
+    <div class="status-box" id="status">กดเริ่มเพื่อเรียงลำดับตัวเลข [45, 10, 30, 5, 40, 35, 15, 25, 50, 20]</div>
+    
+    <div class="array-display" id="array-container"></div>
+
+    <div class="controls">
+        <button id="nextBtn" onclick="processStep()">Next Step (ทำต่อ)</button>
+        <button class="reset-btn" onclick="init()">เริ่มใหม่</button>
+    </div>
+    <div class="stack-info" id="stack-display"></div>
+</div>
+
+<script>
+    let items = [44, 78, 22, 7, 98, 56, 34, 2, 38, 35, 45];
+    let sortedIndices = new Set();
+    let stack = [];
+    let state = null; // { low, high, r, f, pivotIdx }
+
+    function init() {
+        items = [44, 78, 22, 7, 98, 56, 34, 2, 38, 35, 45];
+        sortedIndices.clear();
+        stack = [[0, items.length - 1]];
+        state = null;
+        document.getElementById('nextBtn').disabled = false;
+        prepareNextPartition();
+        render();
+    }
+
+    function prepareNextPartition() {
+        if (stack.length === 0) {
+            state = null;
+            document.getElementById('status').innerText = "🎉 เรียงลำดับเสร็จสมบูรณ์แล้ว!";
+            document.getElementById('nextBtn').disabled = true;
+            return;
+        }
+        let [low, high] = stack.pop();
+        if (low >= high) {
+            if (low === high) sortedIndices.add(low);
+            prepareNextPartition();
+            return;
+        }
+        // เริ่มรอบใหม่: Pivot อยู่ตำแหน่งสุดท้าย (high)
+        state = { low, high, r: low, f: high, pivotIdx: high };
+        document.getElementById('status').innerText = `เริ่มรอบใหม่ในช่วงดัชนี ${low} ถึง ${high} (Pivot คือ ${items[high]})`;
+    }
+
+    function processStep() {
+        if (!state) return;
+
+        let { low, high, r, f, pivotIdx } = state;
+
+        if (r < f) {
+            // Logic ตามสไลด์
+            if (pivotIdx === f) {
+                if (items[r] > items[f]) {
+                    document.getElementById('status').innerText = `สลับ ${items[r]} กับ ${items[f]} เพราะ R > Pivot`;
+                    [items[r], items[f]] = [items[f], items[r]];
+                    state.pivotIdx = r;
+                    state.f--;
+                } else {
+                    document.getElementById('status').innerText = `R (${items[r]}) น้อยกว่า Pivot... เลื่อน R`;
+                    state.r++;
+                }
+            } else { // pivotIdx === r
+                if (items[f] < items[r]) {
+                    document.getElementById('status').innerText = `สลับ ${items[f]} กับ ${items[r]} เพราะ F < Pivot`;
+                    [items[r], items[f]] = [items[f], items[r]];
+                    state.pivotIdx = f;
+                    state.r++;
+                } else {
+                    document.getElementById('status').innerText = `F (${items[f]}) มากกว่า Pivot... เลื่อน F`;
+                    state.f--;
+                }
+            }
+        } else {
+            // จบรอบ (Partition)
+            document.getElementById('status').innerText = `วาง ${items[r]} ไว้ในตำแหน่งที่ถูกต้องแล้ว!`;
+            sortedIndices.add(r);
+            // เก็บช่วงซ้ายและขวาลง Stack เพื่อทำต่อ
+            stack.push([r + 1, high]);
+            stack.push([low, r - 1]);
+            state = null;
+            setTimeout(() => { 
+                if (!state) prepareNextPartition(); 
+                render();
+            }, 500);
+        }
+        render();
+    }
+
+    function render() {
+        const container = document.getElementById('array-container');
+        container.innerHTML = '';
+        
+        items.forEach((val, i) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            if (state && i >= state.low && i <= state.high) cell.classList.add('active-range');
+            if (state && i === state.pivotIdx) cell.classList.add('pivot');
+            if (sortedIndices.has(i)) cell.classList.add('sorted');
+            cell.innerText = val;
+
+            if (state && i === state.r) {
+                const pr = document.createElement('div');
+                pr.className = 'pointer ptr-r'; pr.innerText = '↑ R';
+                cell.appendChild(pr);
+            }
+            if (state && i === state.f) {
+                const pf = document.createElement('div');
+                pf.className = 'pointer ptr-f'; pf.innerText = '↑ F';
+                cell.appendChild(pf);
+            }
+            container.appendChild(cell);
+        });
+
+        document.getElementById('stack-display').innerText = `ช่วงที่รอจัดการ (Stack): ${JSON.stringify(stack)}`;
+    }
+
+    init();
+</script>
+
+</body>
+</html>

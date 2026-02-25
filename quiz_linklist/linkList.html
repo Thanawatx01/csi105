@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz LinkList</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../linkList.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+            <header class="bg-blue-600 text-white px-6 py-4">
+                <h1 class="text-xl font-bold">Manage List – LinkList (68023050)</h1>
+                <p class="text-blue-100 text-sm mt-0.5">สร้าง/เลือก List แล้วเพิ่ม/แก้ไข/ลบ/ดูข้อมูลใน Linked List</p>
+            </header>
+
+            <section class="p-6 border-b border-gray-100">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">จัดการ List</h2>
+                <div class="flex flex-wrap items-end gap-4">
+                    <div class="flex-1 min-w-[200px]">
+                        <label for="listValue" class="block text-sm font-medium text-gray-700 mb-1">ชื่อ List ใหม่</label>
+                        <input type="text" id="listValue" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="เช่น รายการซื้อของ">
+                    </div>
+                    <button type="button" id="createListBtn" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg shadow-sm transition">สร้าง List</button>
+                </div>
+                <div class="mt-4">
+                    <label for="currentList" class="block text-sm font-medium text-gray-700 mb-1">List ที่เลือก (สำหรับการดำเนินการด้านล่าง)</label>
+                    <select id="currentList" class="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">-- เลือก List --</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="p-6 border-b border-gray-100">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">การดำเนินการ (กับ List ที่เลือก)</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="input" class="block text-sm font-medium text-gray-700 mb-1">ค่า (Name)</label>
+                        <input type="text" id="input" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="กรอกค่า...">
+                    </div>
+                    <div>
+                        <label for="condition" class="block text-sm font-medium text-gray-700 mb-1">Operation</label>
+                        <select id="condition" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="unshift">Unshift (เพิ่มด้านหน้า)</option>
+                            <option value="shift">Shift (ลบด้านหน้า)</option>
+                            <option value="push">Push (เพิ่มด้านหลัง)</option>
+                            <option value="pop">Pop (ลบด้านหลัง)</option>
+                            <option value="insert">Insert (แทรกที่ index)</option>
+                            <option value="set">Set (แก้ค่าที่ index)</option>
+                            <option value="remove">Remove (ลบที่ index)</option>
+                            <option value="get">Get (ดูค่าที่ index)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="index" class="block text-sm font-medium text-gray-700 mb-1">Index</label>
+                        <input type="number" id="index" min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100 disabled:opacity-60" placeholder="0" disabled>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        <button type="button" id="submit" class="px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg shadow-sm transition">Submit</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="p-6">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">รายการ List ทั้งหมด</h2>
+                <p id="no-list-hint" class="text-gray-500 text-sm mb-2">เลือก List ด้านบนหรือสร้าง List ใหม่</p>
+                <div class="overflow-x-auto rounded-lg border border-gray-200 mb-6">
+                    <table class="w-full border-collapse">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="border-b border-gray-200 p-3 text-left font-medium text-gray-700">ชื่อ List</th>
+                                <th class="border-b border-gray-200 p-3 text-left font-medium text-gray-700">แสดงตัวข้อมูล (Linked List)</th>
+                                <th class="border-b border-gray-200 p-3 text-right font-medium text-gray-700">การดำเนินการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lists-body">
+                        </tbody>
+                    </table>
+                </div>
+                <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 mt-6">รายการใน List ที่เลือก</h2>
+                <div id="items-container" class="space-y-2">
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const listValueInput = document.getElementById('listValue');
+        const createListBtn = document.getElementById('createListBtn');
+        const currentListSelect = document.getElementById('currentList');
+        const input = document.getElementById('input');
+        const condition = document.getElementById('condition');
+        const indexInput = document.getElementById('index');
+        const submitBtn = document.getElementById('submit');
+        const listsBody = document.getElementById('lists-body');
+        const itemsContainer = document.getElementById('items-container');
+        const noListHint = document.getElementById('no-list-hint');
+
+        const NEED_INDEX = ['insert', 'set', 'remove', 'get'];
+        const NEED_VALUE = ['unshift', 'push', 'insert', 'set'];
+
+        function getActiveList() {
+            return manageList.getList();
+        }
+
+        function getIndex() {
+            const n = Number(indexInput.value);
+            return isNaN(n) || n < 0 ? 0 : n;
+        }
+
+        function updateFormState() {
+            const op = condition.value;
+            const needIndex = NEED_INDEX.includes(op);
+            const disableInput = op === 'remove' || op === 'get';
+            const hasList = getActiveList() !== null;
+
+            indexInput.disabled = !needIndex;
+            indexInput.classList.toggle('bg-gray-100', !needIndex);
+            indexInput.classList.toggle('bg-white', needIndex);
+            input.disabled = disableInput;
+            input.classList.toggle('bg-gray-100', disableInput);
+            input.classList.toggle('bg-white', !disableInput);
+            submitBtn.disabled = !hasList;
+        }
+
+        function refreshListsDropdown() {
+            const names = manageList.getListNames();
+            const current = manageList.getCurrentName();
+            currentListSelect.innerHTML = '';
+            const opt0 = document.createElement('option');
+            opt0.value = '';
+            opt0.textContent = '-- เลือก List --';
+            currentListSelect.appendChild(opt0);
+            names.forEach(n => {
+                const opt = document.createElement('option');
+                opt.value = n;
+                opt.textContent = n;
+                if (n === current) opt.selected = true;
+                currentListSelect.appendChild(opt);
+            });
+        }
+
+        function renderListVisualization(list) {
+            const wrap = document.createElement('div');
+            wrap.className = 'flex flex-wrap items-center gap-1 py-2 px-3 bg-slate-100 rounded-lg border border-slate-200 overflow-x-auto min-h-[44px]';
+            if (!list) {
+                wrap.innerHTML = '<span class="text-slate-500 text-sm font-mono">—</span>';
+                return wrap;
+            }
+            const len = list.getLength();
+            const headLabel = document.createElement('span');
+            headLabel.className = 'font-mono text-sm font-semibold text-blue-700';
+            headLabel.textContent = 'head';
+            wrap.appendChild(headLabel);
+            if (len === 0) {
+                const arrow = document.createElement('span');
+                arrow.className = 'text-slate-400 font-mono';
+                arrow.textContent = ' → null';
+                wrap.appendChild(arrow);
+                return wrap;
+            }
+            for (let i = 0; i < len; i++) {
+                const arrow = document.createElement('span');
+                arrow.className = 'text-slate-400 font-mono mx-0.5';
+                arrow.textContent = ' → ';
+                wrap.appendChild(arrow);
+                const node = document.createElement('span');
+                node.className = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 font-mono text-sm';
+                const val = list.get(i);
+                node.innerHTML = `<span class="text-gray-800">[</span><span class="font-medium text-emerald-700">${escapeHtml(String(val))}</span><span class="text-gray-500">|</span><span class="text-slate-400">${i < len - 1 ? '•' : 'null'}</span><span class="text-gray-800">]</span>`;
+                wrap.appendChild(node);
+            }
+            const tailNull = document.createElement('span');
+            tailNull.className = 'text-slate-400 font-mono ml-0.5';
+            tailNull.textContent = ' → null';
+            wrap.appendChild(tailNull);
+            return wrap;
+        }
+
+        function renderListsTable() {
+            const names = manageList.getListNames();
+            listsBody.innerHTML = '';
+            if (names.length === 0) {
+                listsBody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">ยังไม่มี List — สร้าง List ใหม่ด้านบน</td></tr>';
+                return;
+            }
+            names.forEach(name => {
+                const list = manageList.getList(name);
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+                const tdName = document.createElement('td');
+                tdName.className = 'p-3 font-medium text-gray-800';
+                tdName.textContent = name;
+                const tdViz = document.createElement('td');
+                tdViz.className = 'p-3 align-top';
+                tdViz.appendChild(renderListVisualization(list));
+                const tdActions = document.createElement('td');
+                tdActions.className = 'p-3 text-right';
+                tdActions.innerHTML = `
+                    <button type="button" class="select-list-btn px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg mr-1">เลือก</button>
+                    <button type="button" class="delete-list-btn px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-sm rounded-lg">ลบ List</button>
+                `;
+                tr.appendChild(tdName);
+                tr.appendChild(tdViz);
+                tr.appendChild(tdActions);
+                tr.querySelector('.select-list-btn').addEventListener('click', () => {
+                    manageList.setCurrent(name);
+                    refreshListsDropdown();
+                    renderItems();
+                    updateFormState();
+                });
+                tr.querySelector('.delete-list-btn').addEventListener('click', () => {
+                    Swal.fire({ title: 'ลบ List?', text: `"${escapeHtml(name)}" และข้อมูลทั้งหมดจะถูกลบ`, icon: 'warning', showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก' })
+                        .then(res => {
+                            if (res.isConfirmed && manageList.removeList(name)) {
+                                refreshListsDropdown();
+                                renderListsTable();
+                                renderItems();
+                                updateFormState();
+                                Swal.fire({ icon: 'success', title: 'ลบ List แล้ว' });
+                            }
+                        });
+                });
+                listsBody.appendChild(tr);
+            });
+        }
+
+        function renderItems() {
+            const list = getActiveList();
+            noListHint.hidden = list !== null;
+            itemsContainer.innerHTML = '';
+            if (!list) {
+                return;
+            }
+            const len = list.getLength();
+            for (let i = 0; i < len; i++) {
+                const row = document.createElement('div');
+                row.className = 'data-item flex items-center justify-between gap-2 p-3 border border-gray-200 rounded-lg hover:bg-gray-50';
+                row.innerHTML = `
+                    <span class="font-medium text-gray-800">${escapeHtml(list.get(i))}</span>
+                    <div class="flex gap-2">
+                        <button type="button" class="edit-btn px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg">Edit</button>
+                        <button type="button" class="del-btn px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-sm rounded-lg">Delete</button>
+                    </div>
+                `;
+                row.querySelector('.edit-btn').addEventListener('click', () => editData(i));
+                row.querySelector('.del-btn').addEventListener('click', () => {
+                    list.remove(i);
+                    renderItems();
+                    renderListsTable();
+                    refreshListsDropdown();
+                });
+                itemsContainer.appendChild(row);
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function editData(indexNum) {
+            const list = getActiveList();
+            if (!list) return;
+            input.value = list.get(indexNum);
+            indexInput.value = indexNum;
+            condition.value = 'set';
+            condition.disabled = true;
+            submitBtn.textContent = 'Update';
+        }
+
+        function clearForm() {
+            indexInput.value = '0';
+            input.value = '';
+            condition.value = 'unshift';
+            condition.disabled = false;
+            submitBtn.textContent = 'Submit';
+            updateFormState();
+        }
+
+        createListBtn.addEventListener('click', () => {
+            const name = listValueInput.value.trim();
+            if (!name) {
+                Swal.fire({ icon: 'warning', title: 'กรุณากรอกชื่อ List' });
+                return;
+            }
+            if (manageList.addList(name)) {
+                listValueInput.value = '';
+                refreshListsDropdown();
+                renderListsTable();
+                renderItems();
+                updateFormState();
+                Swal.fire({ icon: 'success', title: 'สร้าง List แล้ว', text: name });
+            } else {
+                Swal.fire({ icon: 'warning', title: 'มี List ชื่อนี้แล้ว' });
+            }
+        });
+
+        currentListSelect.addEventListener('change', () => {
+            const name = currentListSelect.value;
+            if (name) manageList.setCurrent(name);
+            renderItems();
+            updateFormState();
+        });
+
+        condition.addEventListener('change', updateFormState);
+
+        submitBtn.addEventListener('click', () => {
+            const list = getActiveList();
+            if (!list) {
+                Swal.fire({ icon: 'warning', title: 'กรุณาเลือก List ก่อน' });
+                return;
+            }
+            const op = condition.value;
+            const value = input.value.trim();
+            const idx = getIndex();
+
+            if (NEED_VALUE.includes(op) && !value && op !== 'set') {
+                Swal.fire({ icon: 'warning', title: 'กรุณากรอกค่า' });
+                return;
+            }
+
+            switch (op) {
+                case 'unshift':
+                    list.unshift(value);
+                    break;
+                case 'shift':
+                    list.shift(value);
+                    break;
+                case 'push':
+                    list.push(value);
+                    break;
+                case 'pop':
+                    list.pop(value);
+                    break;
+                case 'insert':
+                    list.insert(value, idx);
+                    break;
+                case 'set':
+                    list.set(value, idx);
+                    break;
+                case 'remove':
+                    list.remove(idx);
+                    renderItems();
+                    renderListsTable();
+                    clearForm();
+                    Swal.fire({ icon: 'success', title: 'ลบแล้ว' });
+                    return;
+                case 'get': {
+                    const got = list.get(idx);
+                    if (got !== undefined) {
+                        Swal.fire({ icon: 'success', title: 'Found', text: 'Data: ' + got });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: 'Not found!' });
+                    }
+                    return;
+                }
+                default:
+                    return;
+            }
+
+            Swal.fire({ icon: 'success', title: 'Success', text: 'ดำเนินการสำเร็จ' });
+            renderItems();
+            renderListsTable();
+            refreshListsDropdown();
+            clearForm();
+        });
+
+        updateFormState();
+        refreshListsDropdown();
+        renderListsTable();
+        renderItems();
+    </script>
+</body>
+</html>
