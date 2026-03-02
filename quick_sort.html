@@ -29,13 +29,14 @@
         
         .status-box { background: #fff3e0; padding: 15px; border-left: 5px solid #ffb300; margin-bottom: 20px; min-height: 50px; font-size: 18px; }
         .stack-info { font-size: 14px; color: #666; margin-top: 10px; }
+        .ptr-label { font-size: 11px; opacity: 0.9; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <h2>การจำลอง Quick Sort แบบละเอียด</h2>
-    <div class="status-box" id="status">กดเริ่มเพื่อเรียงลำดับตัวเลข [45, 10, 30, 5, 40, 35, 15, 25, 50, 20]</div>
+    <div class="status-box" id="status">กดเริ่มเพื่อเรียงลำดับตัวเลข [44, 78, 22, 7, 98, 56, 34, 2, 38, 35, 45]</div>
     
     <div class="array-display" id="array-container"></div>
 
@@ -47,109 +48,158 @@
 </div>
 
 <script>
+    // ชุดข้อมูล: 44 78 22 7 98 56 34 2 38 35 45
     let items = [44, 78, 22, 7, 98, 56, 34, 2, 38, 35, 45];
     let sortedIndices = new Set();
-    let stack = [];
-    let state = null; // { low, high, r, f, pivotIdx }
+    // ตั้งแต่รอบสอง: ทำหลายช่วงพร้อมกัน (2 ฝั่งพร้อมกัน)
+    let activePartitions = []; // [{ low, high, r, f, pivotIdx }, ...]
 
     function init() {
         items = [44, 78, 22, 7, 98, 56, 34, 2, 38, 35, 45];
         sortedIndices.clear();
-        stack = [[0, items.length - 1]];
-        state = null;
+        // รอบแรก: มีแค่ช่วงเดียวทั้งอาร์เรย์ (ตามตัวอย่างรูปแรก)
+        activePartitions = [{
+            low: 0,
+            high: items.length - 1,
+            r: 0,
+            f: items.length - 1,
+            pivotIdx: items.length - 1
+        }];
         document.getElementById('nextBtn').disabled = false;
-        prepareNextPartition();
+        updateStatusRound();
         render();
     }
 
-    function prepareNextPartition() {
-        if (stack.length === 0) {
-            state = null;
+    function makePartition(low, high) {
+        return { low, high, r: low, f: high, pivotIdx: high };
+    }
+
+    // ทำหนึ่งสเตปใน partition เดียว
+    // กรณี pivot อยู่ F: R>F → สลับแล้วขยับ F | R<F → ขยับ R
+    // กรณี pivot อยู่ R: R>F → ขยับ F | R<F → สลับแล้วขยับ R
+    function doOneStep(p) {
+        let { low, high, r, f, pivotIdx } = p;
+        if (r >= f) {
+            // R กับ F เจอกันแล้ว — ต้องวาง pivot ไว้ที่ตำแหน่ง r ก่อนแบ่งช่วง (ค่าพิวอตอาจยังอยู่ที่ pivotIdx)
+            if (pivotIdx !== r) {
+                [items[pivotIdx], items[r]] = [items[r], items[pivotIdx]];
+            }
+            return r;
+        }
+
+        if (pivotIdx === f) {
+            // Pivot อยู่ที่ F
+            if (items[r] > items[f]) {
+                [items[r], items[f]] = [items[f], items[r]];
+                p.pivotIdx = r;
+                p.f = f - 1;
+            } else {
+                p.r = r + 1;
+            }
+        } else {
+            // Pivot อยู่ที่ R
+            if (items[r] > items[f]) {
+                p.f = f - 1; // ขยับ F
+            } else {
+                [items[r], items[f]] = [items[f], items[r]];
+                p.pivotIdx = f;
+                p.r = r + 1; // สลับแล้วขยับ R
+            }
+        }
+        return (p.r >= p.f) ? p.r : null;
+    }
+
+    function updateStatusRound() {
+        if (activePartitions.length === 0) {
             document.getElementById('status').innerText = "🎉 เรียงลำดับเสร็จสมบูรณ์แล้ว!";
-            document.getElementById('nextBtn').disabled = true;
             return;
         }
-        let [low, high] = stack.pop();
-        if (low >= high) {
-            if (low === high) sortedIndices.add(low);
-            prepareNextPartition();
-            return;
-        }
-        // เริ่มรอบใหม่: Pivot อยู่ตำแหน่งสุดท้าย (high)
-        state = { low, high, r: low, f: high, pivotIdx: high };
-        document.getElementById('status').innerText = `เริ่มรอบใหม่ในช่วงดัชนี ${low} ถึง ${high} (Pivot คือ ${items[high]})`;
+        const parts = activePartitions.map((p, i) =>
+            `ช่วง${activePartitions.length > 1 ? i + 1 : ''} [${p.low}-${p.high}] Pivot=${items[p.pivotIdx]}`
+        ).join(' | ');
+        document.getElementById('status').innerText = `กำลังทำพร้อมกัน ${activePartitions.length} ฝั่ง: ${parts}`;
     }
 
     function processStep() {
-        if (!state) return;
+        if (activePartitions.length === 0) return;
 
-        let { low, high, r, f, pivotIdx } = state;
+        const nextPartitions = [];
+        const statusLines = [];
 
-        if (r < f) {
-            // Logic ตามสไลด์
-            if (pivotIdx === f) {
-                if (items[r] > items[f]) {
-                    document.getElementById('status').innerText = `สลับ ${items[r]} กับ ${items[f]} เพราะ R > Pivot`;
-                    [items[r], items[f]] = [items[f], items[r]];
-                    state.pivotIdx = r;
-                    state.f--;
+        for (const p of activePartitions) {
+            const doneR = doOneStep(p);
+            if (doneR !== null) {
+                sortedIndices.add(doneR);
+                statusLines.push(`วาง ${items[doneR]} ที่ตำแหน่งถูกต้อง`);
+                if (p.low <= doneR - 1) nextPartitions.push(makePartition(p.low, doneR - 1));
+                if (doneR + 1 <= p.high) nextPartitions.push(makePartition(doneR + 1, p.high));
+            } else {
+                nextPartitions.push(p);
+                if (p.pivotIdx === p.f) {
+                    if (items[p.r] > items[p.f]) statusLines.push(`สลับ R(${items[p.r]}) กับ Pivot → เลื่อน F`);
+                    else statusLines.push(`R(${items[p.r]}) ≤ Pivot → เลื่อน R`);
                 } else {
-                    document.getElementById('status').innerText = `R (${items[r]}) น้อยกว่า Pivot... เลื่อน R`;
-                    state.r++;
-                }
-            } else { // pivotIdx === r
-                if (items[f] < items[r]) {
-                    document.getElementById('status').innerText = `สลับ ${items[f]} กับ ${items[r]} เพราะ F < Pivot`;
-                    [items[r], items[f]] = [items[f], items[r]];
-                    state.pivotIdx = f;
-                    state.r++;
-                } else {
-                    document.getElementById('status').innerText = `F (${items[f]}) มากกว่า Pivot... เลื่อน F`;
-                    state.f--;
+                    if (items[p.f] < items[p.r]) statusLines.push(`สลับ F(${items[p.f]}) กับ Pivot → เลื่อน R`);
+                    else statusLines.push(`F(${items[p.f]}) ≥ Pivot → เลื่อน F`);
                 }
             }
-        } else {
-            // จบรอบ (Partition)
-            document.getElementById('status').innerText = `วาง ${items[r]} ไว้ในตำแหน่งที่ถูกต้องแล้ว!`;
-            sortedIndices.add(r);
-            // เก็บช่วงซ้ายและขวาลง Stack เพื่อทำต่อ
-            stack.push([r + 1, high]);
-            stack.push([low, r - 1]);
-            state = null;
-            setTimeout(() => { 
-                if (!state) prepareNextPartition(); 
-                render();
-            }, 500);
         }
+
+        activePartitions = nextPartitions;
+        if (statusLines.length) document.getElementById('status').innerText = statusLines.join(' | ');
+        updateStatusRound();
+        if (activePartitions.length === 0) document.getElementById('nextBtn').disabled = true;
         render();
     }
 
     function render() {
         const container = document.getElementById('array-container');
         container.innerHTML = '';
-        
+
         items.forEach((val, i) => {
             const cell = document.createElement('div');
             cell.className = 'cell';
-            if (state && i >= state.low && i <= state.high) cell.classList.add('active-range');
-            if (state && i === state.pivotIdx) cell.classList.add('pivot');
+
+            let inRange = false;
+            let isPivot = false;
+            let showR = false;
+            let showF = false;
+            let partLabel = '';
+
+            for (let k = 0; k < activePartitions.length; k++) {
+                const p = activePartitions[k];
+                if (i >= p.low && i <= p.high) {
+                    inRange = true;
+                    if (activePartitions.length > 1) partLabel = String(k + 1);
+                    if (i === p.pivotIdx) isPivot = true;
+                    if (i === p.r) showR = true;
+                    if (i === p.f) showF = true;
+                    break;
+                }
+            }
+
+            if (inRange) cell.classList.add('active-range');
+            if (isPivot) cell.classList.add('pivot');
             if (sortedIndices.has(i)) cell.classList.add('sorted');
             cell.innerText = val;
 
-            if (state && i === state.r) {
+            if (showR) {
                 const pr = document.createElement('div');
-                pr.className = 'pointer ptr-r'; pr.innerText = '↑ R';
+                pr.className = 'pointer ptr-r';
+                pr.innerText = partLabel ? `↑ R${partLabel}` : '↑ R';
                 cell.appendChild(pr);
             }
-            if (state && i === state.f) {
+            if (showF) {
                 const pf = document.createElement('div');
-                pf.className = 'pointer ptr-f'; pf.innerText = '↑ F';
+                pf.className = 'pointer ptr-f';
+                pf.innerText = partLabel ? `↑ F${partLabel}` : '↑ F';
                 cell.appendChild(pf);
             }
             container.appendChild(cell);
         });
 
-        document.getElementById('stack-display').innerText = `ช่วงที่รอจัดการ (Stack): ${JSON.stringify(stack)}`;
+        document.getElementById('stack-display').innerText =
+            `จำนวนช่วงที่ทำพร้อมกัน: ${activePartitions.length} ${activePartitions.length ? `→ ${activePartitions.map(p => `[${p.low}-${p.high}]`).join(', ')}` : ''}`;
     }
 
     init();
